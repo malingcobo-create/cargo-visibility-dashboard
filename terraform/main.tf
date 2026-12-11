@@ -86,6 +86,7 @@ resource "azurerm_linux_web_app" "main" {
     DB_USER                        = "cargoadmin"
     CARGO_DB_PASSWORD              = var.db_password
     SCM_DO_BUILD_DURING_DEPLOYMENT = "true"
+    APPLICATIONINSIGHTS_CONNECTION_STRING = azurerm_application_insights.main.connection_string
   }
 }
 
@@ -104,6 +105,11 @@ resource "azurerm_monitor_action_group" "email" {
   email_receiver {
     name          = "owner"
     email_address = var.alert_email
+  }
+    sms_receiver {
+    name         = "owner-sms"
+    country_code = "27"
+    phone_number = var.alert_phone
   }
 }
 
@@ -127,4 +133,42 @@ resource "azurerm_monitor_metric_alert" "errors" {
   action {
     action_group_id = azurerm_monitor_action_group.email.id
   }
+}
+resource "azurerm_log_analytics_workspace" "main" {
+  name                = "log-cargo-demo"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  daily_quota_gb      = 0.5
+}
+
+resource "azurerm_application_insights" "main" {
+  name                = "appi-cargo-demo"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  workspace_id        = azurerm_log_analytics_workspace.main.id
+  application_type    = "web"
+}
+
+resource "azurerm_monitor_diagnostic_setting" "web_app" {
+  name                       = "diag-web-app"
+  target_resource_id         = azurerm_linux_web_app.main.id
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+
+  enabled_log {
+    category = "AppServiceHTTPLogs"
+  }
+  enabled_log {
+    category = "AppServiceConsoleLogs"
+  }
+  enabled_log {
+    category = "AppServiceAppLogs"
+  }
+  enabled_log {
+    category = "AppServicePlatformLogs"
+  }
+}
+variable "alert_phone" {
+  type = string
 }
