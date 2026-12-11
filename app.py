@@ -1,4 +1,9 @@
 import os
+
+if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
+    from azure.monitor.opentelemetry import configure_azure_monitor
+
+    configure_azure_monitor()
 import mysql.connector
 from flask import Flask
 
