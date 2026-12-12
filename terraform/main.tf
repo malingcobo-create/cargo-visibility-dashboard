@@ -172,3 +172,41 @@ resource "azurerm_monitor_diagnostic_setting" "web_app" {
 variable "alert_phone" {
   type = string
 }
+resource "azurerm_application_insights_standard_web_test" "uptime" {
+  name                    = "uptime-cargo-dashboard"
+  resource_group_name     = azurerm_resource_group.main.name
+  location                = azurerm_resource_group.main.location
+  application_insights_id = azurerm_application_insights.main.id
+  geo_locations           = ["emea-nl-ams-azr", "emea-fr-pra-edge"]
+  frequency               = 600
+  timeout                 = 30
+  enabled                 = true
+  retry_enabled           = true
+
+  request {
+    url = "https://${azurerm_linux_web_app.main.default_hostname}/"
+  }
+}
+resource "azurerm_monitor_metric_alert" "uptime" {
+  name                = "alert-cargo-uptime"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_application_insights.main.id]
+  description         = "Dashboard failed its uptime check"
+  severity            = 1
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+
+  criteria {
+    metric_namespace = "microsoft.insights/components"
+    metric_name      = "availabilityResults/availabilityPercentage"
+    aggregation      = "Average"
+    operator         = "LessThan"
+    threshold        = 90
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.email.id
+  }
+
+  depends_on = [azurerm_application_insights_standard_web_test.uptime]
+}
