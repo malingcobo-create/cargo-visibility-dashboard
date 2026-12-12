@@ -210,3 +210,24 @@ resource "azurerm_monitor_metric_alert" "uptime" {
 
   depends_on = [azurerm_application_insights_standard_web_test.uptime]
 }
+resource "azurerm_monitor_metric_alert" "slow" {
+  name                = "alert-cargo-slow"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_application_insights.main.id]
+  description         = "Dashboard is responding slowly"
+  severity            = 2
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+
+  criteria {
+    metric_namespace = "microsoft.insights/components"
+    metric_name      = "requests/duration"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 5000
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.email.id
+  }
+}
