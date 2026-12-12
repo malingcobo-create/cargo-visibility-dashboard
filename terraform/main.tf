@@ -228,6 +228,16 @@ resource "azurerm_monitor_metric_alert" "slow" {
   }
 
   action {
-    action_group_id = azurerm_monitor_action_group.email.id
+    action_group_id = azurerm_monitor_action_group.email_only.id
+  }
+}
+resource "azurerm_monitor_action_group" "email_only" {
+  name                = "ag-cargo-email-only"
+  resource_group_name = azurerm_resource_group.main.name
+  short_name          = "cargomail"
+
+  email_receiver {
+    name          = "owner"
+    email_address = var.alert_email
   }
 }
