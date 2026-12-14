@@ -42,6 +42,17 @@ Secrets (database password, deploy key) live in Azure app settings and GitHub se
 5. `set CARGO_DB_PASSWORD=your_password` then `python app.py`
 6. Open http://127.0.0.1:5000
 
+## Monitoring
+
+- App telemetry and web server logs go to Application Insights and a Log Analytics workspace (30-day retention, 0.5 GB daily cap to control cost).
+- An uptime test loads the dashboard every 10 minutes from two locations. It exercises the app and the database together.
+- Alerts, all defined in Terraform:
+  - Server errors (5xx): email and SMS
+  - Uptime failure: email and SMS
+  - Slow responses (average over 5 seconds): email only
+- A health dashboard in the Azure portal shows response time, failed requests, availability and request volume.
+- Tested on purpose: I stopped the app and the uptime alert fired by email and SMS within about 20 minutes.
+
 ## Known limits
 
 - The dashboard has no login, which is fine for fake data but not for a real client.
