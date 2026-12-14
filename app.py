@@ -5,7 +5,8 @@ if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
 
     configure_azure_monitor()
 import mysql.connector
-from flask import Flask
+import re
+from flask import Flask, abort
 
 app = Flask(__name__)
 
@@ -109,6 +110,8 @@ def home():
     return html
 @app.route("/car/<vin>")
 def car(vin):
+    if not re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin):
+        abort(404)
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
